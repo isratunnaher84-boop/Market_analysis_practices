@@ -1,0 +1,40 @@
+import numpy as np 
+import pandas as pd
+import matplotlib.pyplot as plt
+df=pd.read_csv("ecommerce_small.csv")
+print(df)
+print(df.dtypes)
+print(df.isna().sum())
+
+df["order_date"]=df["order_date"].ffill()
+print(df)
+df["order_date"] = pd.to_datetime(df["order_date"],errors="coerce")
+df["order_date"] =df["order_date"].fillna(df["order_date"].median())
+print(df)
+print(df["category"].unique())
+typos={"beauty":"Beauty","FASHION":"Fashion","Electrnics":"Electronics"}
+df["category"]=df["category"].replace(typos)
+print(df)
+
+#Findings
+revenue=df[df["amount"] > 0].groupby("category")["amount"].sum().sort_values(ascending=False)
+print(revenue)
+
+top_customers = df[df["amount"] > 0].groupby("user_id")["amount"].sum().sort_values(ascending=False)
+print(top_customers)
+
+df["order_month"]=df["order_date"].dt.to_period("M")
+monthly_revenue=df[df["amount"]>0].groupby("order_month")["amount"].sum()
+print(monthly_revenue)
+
+df["is_return"] = df["amount"] < 0
+overall_return_rate = df["is_return"].mean() * 100
+print(f"Overall return rate: {overall_return_rate:.2f}%")
+return_rate_category = df.groupby("category")["is_return"].mean() * 100
+print(return_rate_category)
+
+grouped=df.groupby("category")["amount"].sum()
+print(grouped)
+
+plt.bar(grouped.index,grouped.values,color="red",edgecolor="green",width=0.5)
+plt.show()

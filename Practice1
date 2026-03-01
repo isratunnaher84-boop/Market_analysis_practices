@@ -1,0 +1,93 @@
+import pandas as pd 
+import numpy as np
+
+#Retail Sales Performance
+df=pd.read_csv("sales_small.csv")
+print(df)
+
+#data cleaning
+df["unit_price"]=df["unit_price"].fillna(df["unit_price"].mean())
+df=df.dropna()
+df=df.drop_duplicates().reset_index(drop=True)
+print(df)
+print(df["category"].unique())
+mess={'electronics':'ELECTRONICS','ELECTRNCS':'ELECTRONICS','Electronics':'ELECTRONICS',
+'furniture':'FURNITURE','FURN':'FURNITURE','Furniture':'FURNITURE'}
+df["category"]=df["category"].replace(mess)
+print(df)
+
+df["order_date"]=df["order_date"].astype("object")
+print(df["order_date"].dtype)
+df["order_date"] = df["order_date"].str.strip()
+df["order_date"] = pd.to_datetime(
+    df["order_date"],
+    errors="coerce",
+    dayfirst=True
+)
+most_common_date = df["order_date"].mode()[0]
+df["order_date"] = df["order_date"].fillna(most_common_date)
+df.loc[[2,3],"order_date"]=["2024-01-05","2024-01-07"]
+print(df)
+
+#findings
+
+#1)Total revenue per region
+df["revenue"]=df["quantity"]*df["unit_price"]
+print(df)
+grouped=df.groupby("region").agg({'revenue':"sum"})
+print(grouped)
+
+#2) Most profitable category 
+cost_map = {
+    "ELECTRONICS": 0.75,   # 75% cost
+    "FURNITURE": 0.65
+}
+df["cost_ratio"] = df["category"].map(cost_map)
+df["cost"] = df["revenue"] * df["cost_ratio"]
+df["profit"] = df["revenue"] - df["cost"] #Profit column added 
+
+most_profitable=df.groupby("category").agg({"profit":"sum"})
+print(most_profitable)
+#OR
+category_revenue = df.groupby("category")["revenue"].sum().sort_values(ascending=False)
+print(category_revenue)
+df.drop(columns=["cost_ratio","cost"],inplace=True) #Removed extra columns
+
+#3)Detect outliers in quantity 
+Q1 = df["quantity"].quantile(0.25)
+Q3 = df["quantity"].quantile(0.75)
+IQR = Q3 - Q1
+
+lower_bound = Q1 - 1.5 * IQR
+upper_bound = Q3 + 1.5 * IQR
+print(lower_bound)
+print(upper_bound)
+outliers = df[(df["quantity"] < lower_bound) | (df["quantity"] > upper_bound)]
+print(outliers)
+print(df)
+
+#OR  (used Z-score )
+mean = df["quantity"].mean()
+std = df["quantity"].std()
+df["z_score"] = (df["quantity"] - mean) / std
+print(df)
+outliers= np.where(df["z_score"] > 3, df["quantity"], np.nan)
+print(outliers)
+
+#4)Daily sales trend
+daily_sales = df.groupby("order_date")["revenue"].sum().reset_index()
+daily_sales = daily_sales.sort_values("order_date")
+print(daily_sales)
+print(df)
+df.to_csv("clean_data.csv", index=False)
+
+import matplotlib.pyplot as plt
+plt.plot(daily_sales["order_date"], daily_sales["revenue"], marker="o")
+plt.title("Daily Sales Trend")
+plt.xlabel("Date")
+plt.ylabel("Revenue")
+plt.xticks(rotation=45)
+plt.grid(True)
+plt.show()
+
+

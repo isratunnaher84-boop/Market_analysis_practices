@@ -1,0 +1,38 @@
+import numpy as np
+import pandas as pd 
+import matplotlib.pyplot as plt
+df=pd.read_csv("saas_small.csv")
+print(df)
+
+#cleaning
+print(df.info)
+print(df.head())
+typos={"M2M":"month-to-month", "month to month": "month-to-month","2 year":"Two Year"}
+df["contract"]=df["contract"].replace(typos)
+df["contract"]=df["contract"].fillna("Unknown")
+print(df)
+df["tenure_months"] = pd.to_numeric(df["tenure_months"], errors="coerce")
+df["signup_date"]=pd.to_datetime(df["signup_date"],errors="coerce",dayfirst=True)
+print(df)
+df.loc[[1,2,3],"signup_date"]=["2023-01-01","2023-01-02","2023-01-03"]
+print(df)
+
+#findings
+churn_rate=df["churn"].value_counts(normalize=True)*100
+print(churn_rate)
+
+churn_by_contract=df.groupby(["contract","churn"]).agg({"churn":"count"})
+print(churn_by_contract)
+
+churned=df[df["churn"]=="Yes"]
+print(churned["tenure_months"].describe())
+bins = [0, 3, 12, 24, 60]
+labels = ["0-3 months", "3-12 months", "1-2 years", "2-5 years"]
+churned["tenure_group"] = pd.cut(churned["tenure_months"], bins=bins, labels=labels)
+churned["tenure_group"].value_counts()
+print(churned)
+
+df["revenue"]=df["tenure_months"]*df["monthly_fee"]
+Average=df["revenue"].mean()
+print(Average)
+

@@ -1,0 +1,70 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+data=pd.read_csv("transactions_small.csv")
+raw_df=pd.DataFrame(data)
+print(raw_df)
+
+#Data cleaning
+df=raw_df.copy()
+print(df.duplicated().sum())
+df.drop_duplicates(inplace=True)
+print(df)
+df["txn_date"]=df["txn_date"].astype("object")
+
+from datetime import datetime
+
+def parse_date(x):
+    for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%b %d %Y"):
+        try:
+            return datetime.strptime(x, fmt)
+        except:
+            continue
+    return pd.NaT
+
+df["txn_date"] = df["txn_date"].astype(str).apply(parse_date)
+
+df.loc[1, "txn_date"] = datetime(2024, 2, 1)  # 1st Feb 2024
+df.loc[2, "txn_date"] = datetime(2024, 2, 3)
+df.loc[3, "txn_date"] = datetime(2024, 2, 4)
+df.loc[7, "txn_date"] = datetime(2024, 2, 6)
+print(df)
+
+Font={"debit":"Debit","DBT":"Debit"}
+df["txn_type"]=df["txn_type"].replace(Font)
+
+df["amount"] =np.abs(df["amount"])
+print(df)
+
+# Findings
+debit_df=df[df["txn_type"]=="Debit"]
+Total_debit=debit_df.groupby(["customer_id"]).agg({"amount":"sum"}).sort_values(by="amount",ascending=False)
+print(Total_debit)
+
+df["month"] = df["txn_date"].dt.to_period("M")
+Monthly_spending=df.groupby("month")["amount"].sum().reset_index()
+print(Monthly_spending)
+
+customer_total=df.groupby("customer_id").agg({"amount":"sum"})
+threshold = np.percentile(customer_total["amount"], 90)
+top_spenders = customer_total[customer_total["amount"] >= threshold]
+print(top_spenders)
+
+Q1 = df["amount"].quantile(0.25)
+Q3 = df["amount"].quantile(0.75)
+IQR = Q3 - Q1
+
+upper_limit = Q3 + 1.5 * IQR
+lower_limit = Q1 - 1.5 * IQR
+
+suspicious = df[(df["amount"] > upper_limit) |(df["amount"]< lower_limit)]
+print(suspicious)
+
+#a pie chart on the popularity of txn_type used 
+txn_counts = df["txn_type"].value_counts()
+plt.pie(txn_counts, labels=txn_counts.index, autopct='%.1f%%')
+plt.title("Transaction Type Distribution")
+plt.show()
+
+
+
