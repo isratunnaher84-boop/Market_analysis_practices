@@ -1,0 +1,58 @@
+import numpy as np 
+import pandas as pd 
+import matplotlib.pyplot as plt
+import seaborn as sns 
+data=pd.read_csv("ecommerce_behavior.csv")
+df=pd.DataFrame(data)
+print(df)
+
+#cleaning
+print(df.isna().sum())
+print(df.dtypes)
+
+df['age'] = df.groupby('gender')['age'].transform(
+    lambda x: x.fillna(x.median()))
+
+df["preferred_device"]=df["preferred_device"].fillna(df["preferred_device"].mode()[0])
+print(df)
+
+#findings
+print(df["total_spent"].max(),df["total_spent"].min())
+bins=[1000,10000,30000,50000]
+labels=["Low","Medium","High"]
+df["segment"]=pd.cut(df["total_spent"],bins=bins,labels=labels)
+customer_segment=df["segment"].value_counts().sort_values(ascending=False)
+print(customer_segment)
+
+avg_spending=df.groupby("city")["total_spent"].mean()
+print(avg_spending)
+
+device_count=df.groupby("preferred_device")["preferred_device"].count()
+print(device_count)
+device_total=device_count.sum()
+device_preferance=(device_count/device_total)*100
+print(device_preferance.sort_values(ascending=False))
+
+bins = [0,7,30,90,1000]
+labels = ["Very Active","Active","At Risk","Churn Risk"]
+df["recency"]=pd.cut(df["last_purchase_days_ago"],bins=bins,labels=labels)
+recency_distribution = df["recency"].value_counts()
+print(recency_distribution)
+
+sns.boxplot(df,y="total_spent",x="gender",orient="vertical")
+plt.title("Spending Distribution by Gender")
+plt.xlabel("Gender")
+plt.ylabel("Total Spending")
+plt.show()
+
+sns.histplot(df,x="age",kde=True,bins=10)
+plt.title("Age Distribution of Customers")
+plt.xlabel("Age")
+plt.ylabel("Number of Customers")
+plt.show()
+
+sns.countplot(df,x="preferred_device")
+plt.title("Customer Device Usage")
+plt.xlabel("Device Type")
+plt.ylabel("Number of Customers")
+plt.show()

@@ -1,0 +1,47 @@
+import pandas as pd 
+import numpy as np 
+import  matplotlib.pyplot as plt 
+import seaborn as sns 
+
+data=pd.read_csv("climate_data.csv")
+df=pd.DataFrame(data)
+print(df)
+
+#cleaning
+df = df.sort_values(["city","year"])
+print(df)
+df["avg_temp_c"] = df["avg_temp_c"].interpolate()
+df["humidity"] = df["humidity"].interpolate()
+df["rainfall_mm"]=df["rainfall_mm"].interpolate()
+print(df)
+
+#findings
+
+start = df[df['year']==2018].set_index('city')['avg_temp_c']
+end = df[df['year']==2022].set_index('city')['avg_temp_c']
+growth = ((end - start) / start) * 100
+print(growth)
+
+correlation=df["co2_ppm"].corr(df["avg_temp_c"])
+print("correlaion between co2 and temperature ",correlation)
+
+early=df[df['year']==2018].set_index('city')["co2_ppm"]
+later=df[df['year']==2022].set_index('city')["co2_ppm"]
+increase=((later-early)/early)*100
+print(increase)
+
+sns.lineplot(data=df, x='year', y='rainfall_mm', hue='city', marker='o')
+plt.title("Rainfall Trend Over Time")
+plt.ylabel("Rainfall (mm)")
+plt.show()
+
+sns.scatterplot(data=df,x="co2_ppm",y="avg_temp_c",hue="city")
+plt.title("CO2 vs Temp",fontsize=2)
+plt.show()
+
+sns.regplot(data=df, x='humidity', y='wind_speed')
+plt.show()
+
+sns.heatmap(df.corr(numeric_only=True), annot=True, cmap="coolwarm")
+plt.tight_layout()
+plt.show()

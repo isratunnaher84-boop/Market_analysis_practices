@@ -1,0 +1,45 @@
+import numpy  as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+data=pd.read_csv("hospital_data.csv")
+df=pd.DataFrame(data)
+print(df)
+
+#cleaning
+print(df.isnull().sum())
+print(df["treatment_cost"])
+print(df[df["treatment_cost"].isnull()])
+cost=df.groupby("disease")["treatment_cost"].mean()
+df["treatment_cost"] = df.groupby("disease")["treatment_cost"].transform(lambda x: x.fillna(x.mean()))
+print(df)
+
+#findings
+avg_cost = df.groupby('disease')['treatment_cost'].mean()
+print(avg_cost)
+df["death"]=df["outcome"].apply(lambda x: 1 if x=='Deceased' else 0)
+mortality=df.groupby("disease")["death"].mean()*100
+print(mortality)
+admission_days = df.groupby('disease')['days_admitted'].mean()
+print(admission_days)
+
+q1=df["treatment_cost"].quantile(0.25)
+q3=df["treatment_cost"].quantile(0.75)
+IQR=q3-q1
+
+lower=q1-1.5*IQR
+upper=q3+1.5*IQR
+outlier=df[(df["treatment_cost"]<lower) | (df["treatment_cost"]>upper)]
+print(outlier)
+
+sns.countplot(x='disease', data=df)
+plt.title("Disease Distribution")
+plt.show()
+
+sns.scatterplot(df,x="treatment_cost",y="age",hue="disease")
+plt.title("Treatment Cost vs Age")
+plt.show()
+
+sns.boxplot(df,x="disease",y="treatment_cost")
+plt.title("Cost Distribution by Disease")
+plt.show()

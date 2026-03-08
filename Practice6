@@ -1,0 +1,66 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+data=pd.read_csv("supershop_sales.csv")
+df=pd.DataFrame(data)
+#cleaning
+print(df.isna().sum())
+print(df.dtypes)
+df['discount'] = pd.to_numeric(df['discount'], errors='coerce')
+df["discount"]=df["discount"].fillna(0)
+df["total_price"]=df["quantity"]*df["unit_price"]*(1-df["discount"])
+print(df)
+df.loc[[1,2],"order_date"]=["2024-01-06","2024-01-06"]
+df["order_date"]=pd.to_datetime(df["order_date"],errors="coerce")
+df['ship_date'] = pd.to_datetime(df['ship_date'])
+df['shipping_days'] = (df['ship_date'] - df['order_date']).dt.days
+avg_delay = df['shipping_days'].mean()
+df['ship_date'] = df['ship_date'].fillna(df['order_date'] + pd.Timedelta(days=round(avg_delay)))
+print(df[['quantity','unit_price','discount','total_price']])
+
+#findings
+
+df["month"]=df["order_date"].dt.to_period('M')
+monthly_sales=df.groupby('month')['total_price'].sum().reset_index()
+print(monthly_sales)
+
+revenue=df.groupby("region")["total_price"].sum()
+print(revenue)
+
+best_sell=df.groupby("category")["quantity"].sum().sort_values(ascending=False)
+print(best_sell)
+
+top5=df.groupby("customer_name")["total_price"].sum().sort_values(ascending=False)[0:5]
+print(top5)
+
+print(avg_delay)
+
+rev_by_cat=df.groupby("category")["total_price"].sum().reset_index()
+print(rev_by_cat)
+colors=["red","blue","pink"]
+sns.barplot(data=rev_by_cat,x="category",y="total_price",hue="category")
+plt.show()
+
+grouped=df.groupby("order_date")["total_price"].sum().reset_index()
+plt.figure(figsize=(8,6))
+sns.lineplot(data=grouped,x="order_date",y="total_price",markers="o")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+numeric_cols = df.select_dtypes(include=['int64','float64'])
+corr_matrix = numeric_cols.corr()
+plt.figure(figsize=(8,6))
+
+sns.heatmap(
+    corr_matrix,
+    annot=True,
+    cmap='coolwarm',
+    fmt=".2f")
+
+plt.title("Correlation Heatmap of SuperShop Sales Data")
+plt.xticks(rotation=33)
+plt.tight_layout()
+
+plt.show()

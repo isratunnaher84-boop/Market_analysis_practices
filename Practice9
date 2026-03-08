@@ -1,0 +1,41 @@
+import numpy as np 
+import pandas as pd 
+import matplotlib.pyplot as plt
+import seaborn as sns
+data=pd.read_csv("stock_prices.csv")
+df=pd.DataFrame(data)
+print(df)
+
+#cleaning
+print(df.isnull().sum())
+print(df.columns)
+print(df.dtypes)
+print(df.describe())
+
+
+#findings
+df["daily_return"]=((df["close"]-df["open"])/df["open"] *100).round(2)
+print(df)
+
+SMA=df.groupby("company")["close"].rolling(window=3).mean().reset_index(0,drop=True)
+print(SMA)
+
+volatility=df.groupby("company")["daily_return"].std()
+print("Most volatile company:",volatility) #XYZ is volatile(at risk)
+
+highest_return=df.loc[df["daily_return"].idxmax()]
+print("Highest return:",highest_return)
+
+df["price_change"]=df["close"]-df["open"]
+correlation=df["price_change"].corr(df["volume"])
+print("correlation:",correlation)
+
+sns.lmplot(df,x="volume",y="price_change",hue="company")
+plt.show()
+
+sns.lineplot(df,x="date",y="close",hue="company",style="company",markers=True,palette="spring")
+plt.show()
+
+sns.lineplot(df,x="date",y="volume",hue="company",style="company",markers=True,palette="hot")
+plt.show()
+
